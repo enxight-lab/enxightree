@@ -1,0 +1,35 @@
+# 판정 시험 자동 실행 (2026-12-20)
+# freshness-check 의 판정 로직(인라인 파이썬)이나 그 시험이 바뀌어 push 되면 시험을 돌린다.
+# 네트워크·비밀값 없이 돈다(시험이 urlopen·sleep 을 바꿔 끼운다) — 국토부 같은 외부 API 장애로는 빨개지지 않는다.
+# 매일 데이터 갱신 커밋은 이 경로를 건드리지 않으므로 이 워크플로를 깨우지 않는다.
+# 빨개지면 = 판정 로직이 바뀌어 「데이터 신선 + 응답 없음 → 경고」·「HTTP 오류 → 실패」 같은 약속이 깨졌다는 뜻.
+
+name: test
+
+on:
+  push:
+    paths:
+      - ".github/workflows/freshness-check.yml"
+      - ".github/workflows/test.yml"
+      - "scripts/test_freshness_check.py"
+  pull_request:
+    paths:
+      - ".github/workflows/freshness-check.yml"
+      - ".github/workflows/test.yml"
+      - "scripts/test_freshness_check.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  freshness-check-logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: freshness-check 판정 시험(네트워크 없음)
+        run: python scripts/test_freshness_check.py
