@@ -34,9 +34,11 @@ const CORS = {
 const HB_TARGETS = [
   // [이름, URL, 시각필드, 허용시간(h)]
   // 허용치는 「일 1회 갱신 + GHA 지연 2h + 1회 실패까지」를 기준으로 잡았다.
-  ['부동산', 'https://map.enxight.com/data.json', 'generated_at', 40],
+  // 지도·펄스 자동 갱신은 2026-12-25 에 멈췄다 — 낡은 것이 정상이라 보지 않는다. 다시 켜면 되살린다:
+  // ['부동산', 'https://map.enxight.com/data.json', 'generated_at', 40],
 ];
 
+// eslint-disable-next-line no-unused-vars -- 펄스를 다시 켜면 hbRun 에서 부른다
 async function hbCheckPulseKV(env) {
   const raw = await env.PULSE_KV.get('pulse:latest');
   if (!raw) return { name: '펄스', ok: false, detail: 'KV pulse:latest 없음' };
@@ -83,11 +85,6 @@ async function hbRun(env) {
     } catch (e) {
       results.push({ name, ok: false, detail: `${e.name}: ${String(e.message).slice(0, 60)}` });
     }
-  }
-  try {
-    results.push(await hbCheckPulseKV(env));
-  } catch (e) {
-    results.push({ name: '펄스', ok: false, detail: `${e.name}` });
   }
   try {
     results.push(await hbCheckLatestIssue());
